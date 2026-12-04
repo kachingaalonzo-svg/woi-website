@@ -8,9 +8,16 @@ app.secret_key = "barak-secret-2026"
 ADMIN_USER = "admin"
 ADMIN_PASS = "Barak2026!"
 
-DB = "barak.db"
+# ---------- DATABASE PATH - RENDER DISK FIX ----------
+# Render Disk is at /data, local is barak.db
+# If /data exists (Render), use it. If not (your laptop), use local barak.db
+DB = os.environ.get("DB_PATH", "/data/barak.db" if os.path.exists("/data") else "barak.db")
 
 def get_db():
+    # Make sure folder exists (for /data on Render)
+    folder = os.path.dirname(DB)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
     return conn
@@ -19,6 +26,7 @@ def hash_pw(pw):
     return hashlib.sha256(str(pw).encode()).hexdigest()
 
 def init_db():
+    os.makedirs(os.path.dirname(DB) or ".", exist_ok=True)
     conn = get_db()
     conn.execute('''CREATE TABLE IF NOT EXISTS members
         (id INTEGER PRIMARY KEY AUTOINCREMENT, full_name TEXT, email TEXT, phone TEXT, location TEXT, interest TEXT, password TEXT, created_at TEXT)''')
@@ -41,21 +49,29 @@ def init_db():
             ("Main","New Year Crossover Night","31 Dec — Crossover into 2027 with Barak. Mass Media.", "2026-12-31", 0),
             ("Main","Members Prayer Retreat","Members only: 2-day retreat, transport + meals. Details inside dashboard.", "2027-01-15", 0),
             ("Main","Church Building Fund Update","Members: See building progress + giving report.", "2027-01-20", 0),
+            ("Main","Sunday School Teachers Meeting","All Sunday School teachers meet after service. Bring notebook.", "2027-01-25", 0),
+            ("Main","Choir Practice — New Songs","Choir practice every Saturday 14:00. New members welcome.", "2026-12-13", 0),
+            ("Main","Baptism Sunday","Baptism class every Wednesday 17:00. Sign up with ushers.", "2027-02-01", 0),
             ("WOI","WOI First Saturday Meeting","First Saturday 13:00 — WOI + Wise Men Joint Meeting.", "2026-12-06", 0),
             ("WOI","Tie & Dye Skills Training","Learn Tie & Dye + business. K50 materials.", "2026-12-12", 0),
             ("WOI","Widows Christmas Party","Celebration for widows + gift hampers.", "2026-12-19", 0),
             ("WOI","WOI Prayer Warrior Fast","Members: 3-day Esther fast + prayer points inside.", "2027-01-05", 0),
             ("WOI","WOI Village Banking Launch","Members: New village banking groups + rules.", "2027-01-10", 0),
+            ("WOI","WOI Cooking & Baking Class","Learn baking, cakes + samosas. Bring apron + K30.", "2027-01-17", 0),
+            ("WOI","WOI Marriage Seminar","Marriage, parenting + communication. Couples welcome.", "2027-01-24", 0),
             ("Wise Men","Wise Men First Saturday","First Saturday 13:00 — Wisdom, Integrity, Provision.", "2026-12-06", 0),
             ("Wise Men","Fathers & Sons Breakfast","Mentorship breakfast for fathers + sons.", "2026-12-13", 0),
             ("Wise Men","Kingdom Business Workshop","Start + grow a business with integrity.", "2026-12-18", 0),
             ("Wise Men","Wise Men Accountability Groups","Members: Join your accountability group.", "2027-01-08", 0),
             ("Wise Men","Men's Prayer Retreat","Members: Location + transport inside.", "2027-01-22", 0),
+            ("Wise Men","Wise Men Business Breakfast","Network + learn. Bring business card + 1 idea.", "2027-01-29", 0),
             ("Bible School","Bible School Saturday Classes","Saturdays 09:00 — Certificate in Ministry.", "2026-12-06", 0),
             ("Bible School","Bible School Graduation","Graduation for 2026 class. Invite family!", "2026-12-15", 0),
             ("Bible School","New Intake — January 2027","Applications open. K500/term, scholarships available.", "2027-01-10", 0),
             ("Bible School","Exam Timetable","Members: Full exam timetable + venue.", "2027-01-12", 0),
             ("Bible School","Scholarship List","Members: Approved scholarship list.", "2027-01-14", 0),
+            ("Bible School","Preaching Practicum","Students preach 10 mins. Feedback + coaching.", "2027-01-19", 0),
+            ("Bible School","Bible School Open Day","Come and see: Try one free class. Bring a friend.", "2027-01-26", 0),
         ]
         for b,t,body,d,p in seeds:
             conn.execute("INSERT INTO announcements (branch,title,body,date,is_preview) VALUES (?,?,?,?,?)",(b,t,body,d,p))
@@ -66,15 +82,22 @@ def init_db():
             ("Main","Christmas Outreach","Feed 500 children","2026-12-20","Garden Compound",0),
             ("Main","Crossover Night","New Year service","2026-12-31","Mass Media",0),
             ("Main","Members Retreat","Members only retreat","2027-01-15","Lusaka",0),
+            ("Main","Choir Practice","New songs rehearsal","2026-12-13","Mass Media",0),
+            ("Main","Baptism Sunday","Baptism service","2027-02-01","Mass Media",0),
             ("WOI","WOI Meeting","First Saturday","2026-12-06","Mass Media",0),
             ("WOI","Tie & Dye Training","Skills training","2026-12-12","Mass Media",0),
             ("WOI","Widows Party","Christmas party","2026-12-19","Mass Media",0),
+            ("WOI","Cooking Class","Baking class","2027-01-17","Mass Media",0),
+            ("WOI","Marriage Seminar","Marriage + parenting","2027-01-24","Mass Media",0),
             ("Wise Men","Wise Men Meeting","First Saturday","2026-12-06","Mass Media",0),
             ("Wise Men","Fathers Breakfast","Mentorship","2026-12-13","Mass Media",0),
             ("Wise Men","Kingdom Business Workshop","Business workshop","2026-12-18","Mass Media",0),
+            ("Wise Men","Business Breakfast","Networking","2027-01-29","Mass Media",0),
             ("Bible School","Saturday Classes","Weekly classes","2026-12-06","Mass Media",0),
             ("Bible School","Graduation","2026 Graduation","2026-12-15","Mass Media",0),
             ("Bible School","New Intake","Jan 2027 intake","2027-01-10","Mass Media",0),
+            ("Bible School","Preaching Practicum","Student preaching","2027-01-19","Mass Media",0),
+            ("Bible School","Open Day","Try one free class","2027-01-26","Mass Media",0),
         ]
         for b,t,body,d,l,p in ev:
             conn.execute("INSERT INTO events (branch,title,body,date,location,is_preview) VALUES (?,?,?,?,?,?)",(b,t,body,d,l,p))
@@ -325,4 +348,5 @@ def admin_del_ev(id):
     return redirect('/admin')
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(debug=False, host='0.0.0.0', port=port)
