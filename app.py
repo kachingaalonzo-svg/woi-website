@@ -1,5 +1,5 @@
-from flask import Flask, render_template, request, jsonify, redirect, session
-import sqlite3, hashlib, os
+from flask import Flask, render_template, request, jsonify, redirect, session, Response, send_file
+import sqlite3, hashlib, os, csv, io
 from datetime import datetime
 
 app = Flask(__name__)
@@ -9,7 +9,6 @@ ADMIN_USER = "admin"
 ADMIN_PASS = "Barak2026!"
 
 # ---------- DATABASE PATH - RENDER DISK FIX ----------
-# Render Disk is at /data, local is barak.db
 DB = os.environ.get("DB_PATH", "/data/barak.db" if os.path.exists("/data") else "barak.db")
 
 def get_db():
@@ -126,7 +125,7 @@ def transparency():
         return render_template('transparency.html')
     return render_template('index.html')
 
-# ---------- ANNOUNCEMENTS / EVENTS - MEMBERS ONLY - NO PREVIEW ----------
+# ---------- ANNOUNCEMENTS / EVENTS - MEMBERS ONLY ----------
 @app.route('/announcements')
 def announcements():
     if 'member_id' not in session:
@@ -134,9 +133,7 @@ def announcements():
     conn = get_db()
     data = {}
     for branch in ["Main","WOI","Wise Men","Bible School"]:
-        data[branch] = conn.execute(
-            "SELECT * FROM announcements WHERE branch=? ORDER BY date", (branch,)
-        ).fetchall()
+        data[branch] = conn.execute("SELECT * FROM announcements WHERE branch=? ORDER BY date", (branch,)).fetchall()
     conn.close()
     return render_template('announcements.html', data=data, member_name=session.get('member_name','Member'))
 
@@ -147,9 +144,7 @@ def events_page():
     conn = get_db()
     data = {}
     for branch in ["Main","WOI","Wise Men","Bible School"]:
-        data[branch] = conn.execute(
-            "SELECT * FROM events WHERE branch=? ORDER BY date", (branch,)
-        ).fetchall()
+        data[branch] = conn.execute("SELECT * FROM events WHERE branch=? ORDER BY date", (branch,)).fetchall()
     conn.close()
     return render_template('events.html', data=data, member_name=session.get('member_name','Member'))
 
@@ -158,7 +153,6 @@ def events_page():
 def register():
     if request.method == 'GET':
         return render_template('register.html')
-
     if request.is_json:
         d = request.get_json()
         full_name = d.get('full_name') or d.get('name') or ''
@@ -174,28 +168,21 @@ def register():
         location = request.form.get('location','')
         interest = request.form.get('interest','General')
         password = request.form.get('password') or phone or '1234'
-
     if not full_name or not phone:
         if request.is_json:
             return jsonify({"msg":"Please fill name + phone"}), 400
         return render_template('register.html', error="Please fill name + phone")
-
     conn = get_db()
     ex = conn.execute("SELECT * FROM members WHERE phone=?", (phone,)).fetchone()
     if ex:
-        conn.execute(
-            "UPDATE members SET full_name=?, email=?, location=?, interest=?, password=? WHERE phone=?",
-            (full_name, email, location, interest, hash_pw(password), phone)
-        )
+        conn.execute("UPDATE members SET full_name=?, email=?, location=?, interest=?, password=? WHERE phone=?",
+            (full_name, email, location, interest, hash_pw(password), phone))
         mid = ex['id']
     else:
-        cur = conn.execute(
-            "INSERT INTO members (full_name,email,phone,location,interest,password,created_at) VALUES (?,?,?,?,?,?,?)",
-            (full_name, email, phone, location, interest, hash_pw(password), datetime.now().strftime("%Y-%m-%d %H:%M"))
-        )
+        cur = conn.execute("INSERT INTO members (full_name,email,phone,location,interest,password,created_at) VALUES (?,?,?,?,?,?,?)",
+            (full_name, email, phone, location, interest, hash_pw(password), datetime.now().strftime("%Y-%m-%d %H:%M")))
         mid = cur.lastrowid
     conn.commit(); conn.close()
-
     if request.is_json:
         return jsonify({"msg":"Welcome to Barak! You can now login with your phone + password (your phone number if you didn't set one)."})
     session['member_id'] = mid
@@ -206,7 +193,6 @@ def register():
 def member_login():
     if request.method == 'GET':
         return render_template('member_login.html', next=request.args.get('next','/member/dashboard'))
-
     if request.is_json:
         d = request.get_json()
         login_id = d.get('phone') or d.get('email') or ''
@@ -216,21 +202,17 @@ def member_login():
         login_id = request.form.get('phone') or request.form.get('email') or ''
         password = request.form.get('password') or login_id
         nxt = request.form.get('next','/member/dashboard')
-
     conn = get_db()
     m = conn.execute("SELECT * FROM members WHERE phone=? OR email=?", (login_id, login_id)).fetchone()
     conn.close()
-
     if not m:
         if request.is_json:
             return jsonify({"msg":"No member found with that phone/email. Please Register first."}), 404
         return render_template('member_login.html', error="No member found. Please Register first.", next=nxt)
-
     if m['password'] != hash_pw(password) and m['password'] != hash_pw(m['phone']):
         if request.is_json:
             return jsonify({"msg":"Wrong password."}), 401
         return render_template('member_login.html', error="Wrong password. Try your phone number as password.", next=nxt)
-
     session['member_id'] = m['id']
     session['member_name'] = m['full_name']
     if request.is_json:
@@ -282,7 +264,6 @@ def contact():
     return jsonify({"msg":"Message received! We will reply soon."})
 
 # ---------- ADMIN ----------
-# Fix: /admin/login should also go to /admin (so you never get 404 again)
 @app.route('/admin/login')
 def admin_login_redirect():
     return redirect('/admin')
@@ -348,6 +329,92 @@ def admin_del_ev(id):
     conn.execute("DELETE FROM events WHERE id=?", (id,))
     conn.commit(); conn.close()
     return redirect('/admin')
+
+# ---------- ADMIN DOWNLOADS - CSV / EXCEL / PDF ----------
+def _get_all_data():
+    conn = get_db()
+    data = {
+        'members': conn.execute("SELECT id, full_name, email, phone, location, interest, created_at FROM members ORDER BY id DESC").fetchall(),
+        'donations': conn.execute("SELECT id, name, project, amount, created_at FROM donations ORDER BY id DESC").fetchall(),
+        'orders': conn.execute("SELECT id, name, phone, book, created_at FROM book_orders ORDER BY id DESC").fetchall(),
+        'contacts': conn.execute("SELECT id, name, email, message, created_at FROM contacts ORDER BY id DESC").fetchall(),
+        'announcements': conn.execute("SELECT id, branch, title, body, date FROM announcements ORDER BY date").fetchall(),
+        'events': conn.execute("SELECT id, branch, title, body, date, location FROM events ORDER BY date").fetchall(),
+    }
+    conn.close()
+    return data
+
+@app.route('/admin/export/csv/<kind>')
+def admin_export_csv(kind):
+    if 'admin' not in session:
+        return redirect('/admin')
+    data = _get_all_data()
+    if kind not in data:
+        return redirect('/admin')
+    rows = data[kind]
+    output = io.StringIO()
+    writer = csv.writer(output)
+    if rows:
+        writer.writerow(rows[0].keys())
+        for r in rows:
+            writer.writerow([r[k] for k in r.keys()])
+    else:
+        writer.writerow(['No data yet'])
+    return Response(output.getvalue(), mimetype='text/csv', headers={'Content-Disposition': f'attachment; filename=barak-{kind}.csv'})
+
+@app.route('/admin/export/excel')
+def admin_export_excel():
+    if 'admin' not in session:
+        return redirect('/admin')
+    from openpyxl import Workbook
+    data = _get_all_data()
+    wb = Workbook()
+    wb.remove(wb.active)
+    for sheet_name, rows in data.items():
+        ws = wb.create_sheet(title=sheet_name[:30])
+        if rows:
+            ws.append(list(rows[0].keys()))
+            for r in rows:
+                ws.append([r[k] for k in r.keys()])
+        else:
+            ws.append(['No data yet'])
+        for col in ws.columns:
+            max_len = max(len(str(c.value)) if c.value else 0 for c in col)
+            ws.column_dimensions[col[0].column_letter].width = min(max_len + 4, 40)
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name='barak-full-report.xlsx', mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+@app.route('/admin/export/pdf')
+def admin_export_pdf():
+    if 'admin' not in session:
+        return redirect('/admin')
+    from fpdf import FPDF
+    data = _get_all_data()
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.cell(0, 12, "Barak Ministries - Full Report", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 10)
+    pdf.cell(0, 8, f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')} | Mass Media, Lusaka", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+    for title, rows in data.items():
+        pdf.set_font("Helvetica", "B", 13)
+        pdf.cell(0, 10, f"{title.upper()} ({len(rows)})", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 9)
+        if not rows:
+            pdf.cell(0, 7, "No data yet", new_x="LMARGIN", new_y="NEXT")
+        else:
+            for r in rows:
+                line = " | ".join([str(r[k])[:50] for k in r.keys()])
+                pdf.multi_cell(0, 6, line)
+        pdf.ln(3)
+    buf = io.BytesIO()
+    pdf.output(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name='barak-full-report.pdf', mimetype='application/pdf')
 
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
