@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin • Barak Ministries</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#F4F2EE;--card:#fff;--line:#EAE6DF;--ink:#1A1A1A;--muted:#7A7A7A;--brand:#401B1B;--brand2:#72383D;--terra:#AB644B;--mint:#E6F2ED;--blue:#E8EFF5;--lav:#F0EAF8;--orange:#FEF0E8;--green:#0E9F6E;--red:#E11D48}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+a{text-decoration:none}
+/* SIDEBAR */
+.sidebar{width:260px;min-width:260px;background:var(--brand);color:white;padding:22px 18px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.sidebar .logo{font-family:'Fraunces',serif;font-size:22px;font-weight:900;line-height:1.1}.sidebar .logo span{color:var(--terra);display:block;font-size:12px;letter-spacing:.18em;font-family:'Inter';font-weight:800;margin-top:4px}
+.side-search{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin:18px 0 12px;display:flex;gap:8px;align-items:center}.side-search input{background:transparent;border:none;outline:none;color:white;width:100%;font-size:13px}.side-search input::placeholder{color:rgba(255,255,255,.6)}
+.side-label{font-size:11px;letter-spacing:.16em;font-weight:800;color:rgba(255,255,255,.55);margin:14px 0 8px;padding:0 10px}
+.side-link{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;color:white;font-size:14px;font-weight:600;cursor:pointer}.side-link:hover,.side-link.active{background:white;color:var(--brand)}.side-link .dot{width:8px;height:8px;border-radius:50%;background:var(--terra)}
+.side-bottom{margin-top:auto;background:rgba(255,255,255,.1);border-radius:14px;padding:14px}.side-bottom b{font-size:13px}.side-bottom p{font-size:12px;opacity:.75;margin-top:4px}.side-bottom a{display:inline-block;margin-top:10px;background:white;color:var(--brand);padding:8px 14px;border-radius:100px;font-size:12px;font-weight:700}
+/* MAIN */
+.main{flex:1;padding:22px;max-width:1200px;margin:0 auto;width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.topbar h1{font-family:'Fraunces',serif;font-size:28px;line-height:1}.topbar p{color:var(--muted);font-size:13px;margin-top:4px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}.btn{padding:11px 16px;border-radius:100px;font-weight:700;font-size:13px;border:1px solid var(--line);background:white;color:var(--ink);cursor:pointer}.btn-dark{background:var(--brand);color:white;border-color:var(--brand)}.btn-terra{background:var(--terra);color:white;border-color:var(--terra)}
+/* STATS */
+.stats{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}@media(min-width:800px){.stats{grid-template-columns:repeat(5,1fr)}}
+.stat{background:white;border:1px solid var(--line);border-radius:18px;padding:16px}.stat span{font-size:11px;letter-spacing:.12em;font-weight:800;color:var(--muted)}.stat b{font-family:'Fraunces',serif;font-size:28px;display:block;margin-top:6px}.stat small{font-size:12px;color:var(--green);font-weight:700}.stat .icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:8px}
+/* TABS */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 12px}.tab{padding:10px 16px;border-radius:100px;background:white;border:1px solid var(--line);font-weight:700;font-size:13px;cursor:pointer}.tab.active{background:var(--brand);color:white;border-color:var(--brand)}
+/* CARDS */
+.grid2{display:grid;gap:14px}@media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+.card{background:white;border:1px solid var(--line);border-radius:20px;padding:20px}.card h2{font-family:'Fraunces',serif;font-size:20px}.card p.sub{font-size:13px;color:var(--muted);margin-top:4px}
+input,select,textarea{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);margin-top:10px;background:#FBFAF8;font-size:14px}textarea{min-height:70px}label{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;margin-top:10px}label input{width:auto;margin:0}
+table{width:100%;border-collapse:collapse;font-size:13px}th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 8px}td{padding:12px 8px;border-top:1px solid #F0EDE8;vertical-align:top}.avatar{width:36px;height:36px;border-radius:50%;background:var(--terra);color:white;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}.badge{display:inline-block;padding:5px 10px;border-radius:100px;font-size:11px;font-weight:800}.badge-public{background:var(--mint);color:#0A6B4A}.badge-lock{background:#FDE8E8;color:#9B1C1C}.badge-branch{background:var(--blue);color:#2B4A62}.del{color:var(--red);font-weight:700;font-size:12px}
+.panel{display:none}.panel.active{display:block}
+.search-row{display:flex;gap:8px;margin:12px 0}.search-row input{margin:0}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:800px){.sidebar{display:none}.main{padding:14px}}
+</style></head>
+<body>
+<!-- SIDEBAR -->
+<aside class="sidebar">
+<div class="logo">BARAK MINISTRIES<span>ADMIN • EST. 1997</span></div>
+<div class="side-search">🔍 <input id="globalSearch" placeholder="Search members, donations..." oninput="filterAll(this.value)"></div>
+<div class="side-label">MENU</div>
+<div class="side-link active" onclick="showTab('overview',this)">📊 <span>Overview</span></div>
+<div class="side-link" onclick="showTab('announcements',this)">📢 <span>Announcements</span> <span style="margin-left:auto;background:white;color:#401B1B;padding:2px 8px;border-radius:100px;font-size:11px;font-weight:800">{{ ann|length }}</span></div>
+<div class="side-link" onclick="showTab('events',this)">📅 <span>Events</span> <span style="margin-left:auto;background:white;color:#401B1B;padding:2px 8px;border-radius:100px;font-size:11px;font-weight:800">{{ ev|length }}</span></div>
+<div class="side-link" onclick="showTab('members',this)">👥 <span>Members</span></div>
+<div class="side-link" onclick="showTab('donations',this)">💰 <span>Donations</span></div>
+<div class="side-link" onclick="showTab('orders',this)">📚 <span>Book Orders</span></div>
+<div class="side-label">SITE</div>
+<a href="/" style="color:white"><div class="side-link">🌐 <span>View Website</span></div></a>
+<a href="/announcements" style="color:white"><div class="side-link">👀 <span>View Public Preview</span></div></a>
+<div class="side-bottom"><b>👋 Hello, Admin</b><p>Making Every Life Count<br>Plot 16804 Mass Media, Lusaka</p><a href="/admin/logout">Logout →</a></div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+<div class="topbar"><div><h1>Good morning, Admin 👋</h1><p>Here is what is happening at Barak today — {{ members|length }} members, {{ donations|length }} donations, {{ ann|length }} announcements.</p></div><div class="top-actions"><button class="btn" onclick="showTab('announcements',document.querySelectorAll('.side-link')[1])">+ Announcement</button><button class="btn btn-dark" onclick="showTab('events',document.querySelectorAll('.side-link')[2])">+ Event</button><a href="/" class="btn">View Site ↗</a></div></div>
+
+<!-- STATS -->
+<div class="stats">
+<div class="stat"><div class="icon" style="background:var(--blue)">👥</div><span>MEMBERS</span><b>{{ members|length }}</b><small>▲ All branches</small></div>
+<div class="stat"><div class="icon" style="background:var(--mint)">💰</div><span>DONATIONS</span><b>{{ donations|length }}</b><small>▲ Giving</small></div>
+<div class="stat"><div class="icon" style="background:var(--lav)">📚</div><span>BOOK ORDERS</span><b>{{ orders|length }}</b><small>Books sold</small></div>
+<div class="stat"><div class="icon" style="background:var(--orange)">📢</div><span>ANNOUNCEMENTS</span><b>{{ ann|length }}</b><small>Public + Members</small></div>
+<div class="stat"><div class="icon" style="background:#FFF3CD">📅</div><span>EVENTS</span><b>{{ ev|length }}</b><small>Upcoming</small></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+<button class="tab active" data-tab="overview" onclick="showTab('overview',this)">Overview</button>
+<button class="tab" data-tab="announcements" onclick="showTab('announcements',this)">Announcements</button>
+<button class="tab" data-tab="events" onclick="showTab('events',this)">Events</button>
+<button class="tab" data-tab="members" onclick="showTab('members',this)">Members</button>
+<button class="tab" data-tab="donations" onclick="showTab('donations',this)">Donations</button>
+<button class="tab" data-tab="orders" onclick="showTab('orders',this)">Book Orders</button>
+</div>
+
+<!-- OVERVIEW -->
+<div id="panel-overview" class="panel active">
+<div class="grid2">
+<div class="card"><h2>➕ Quick Post — Announcement</h2><p class="sub">Tick = public sees it (max 3 per branch). Untick = members ONLY.</p><form action="/admin/add-announcement" method="POST"><select name="branch"><option>Main</option><option>WOI</option><option>Wise Men</option><option>Bible School</option></select><input name="title" placeholder="Title — e.g. Sunday Service" required><textarea name="body" placeholder="Details..." required></textarea><input name="date" type="date" required><label><input type="checkbox" name="is_preview" checked> Show as public preview</label><button class="btn btn-dark" style="width:100%;margin-top:12px">Post Announcement →</button></form></div>
+<div class="card"><h2>📅 Quick Post — Event</h2><p class="sub">Same rule: tick = public preview, untick = members only.</p><form action="/admin/add-event" method="POST"><select name="branch"><option>Main</option><option>WOI</option><option>Wise Men</option><option>Bible School</option></select><input name="title" placeholder="Event Title" required><textarea name="body" placeholder="Details..." required></textarea><input name="date" type="date" required><input name="location" placeholder="Location — Mass Media, Lusaka"><label><input type="checkbox" name="is_preview" checked> Show as public preview</label><button class="btn btn-terra" style="width:100%;margin-top:12px">Post Event →</button></form></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>✉️ Latest Messages / Bible School Applications</h2><p class="sub">{{ contacts|length }} messages</p><div style="overflow:auto"><table><tr><th>Name</th><th>Contact</th><th>Message</th><th>Date</th></tr>{% for c in contacts[:8] %}<tr><td><b>{{ c['name'] }}</b></td><td>{{ c['email'] }}</td><td style="max-width:320px">{{ c['message'] }}</td><td>{{ c['created_at'] }}</td></tr>{% else %}<tr><td colspan="4"><div class="empty">No messages yet.</div></td></tr>{% endfor %}</table></div></div>
+</div>
+
+<!-- ANNOUNCEMENTS -->
+<div id="panel-announcements" class="panel">
+<div class="card"><h2>📢 All Announcements</h2><p class="sub">Manage what public sees vs members only.</p><div style="overflow:auto"><table><tr><th>Branch</th><th>Date</th><th>Title</th><th>Status</th><th></th></tr>{% for a in ann %}<tr class="row-item"><td><span class="badge badge-branch">{{ a['branch'] }}</span></td><td>{{ a['date'] }}</td><td><b>{{ a['title'] }}</b><br><span style="color:#888">{{ a['body'][:90] }}</span></td><td>{% if a['is_preview'] %}<span class="badge badge-public">✅ Public Preview</span>{% else %}<span class="badge badge-lock">🔒 Members Only</span>{% endif %}</td><td><a class="del" href="/admin/delete-announcement/{{ a['id'] }}">Delete</a></td></tr>{% endfor %}</table></div></div>
+</div>
+
+<!-- EVENTS -->
+<div id="panel-events" class="panel">
+<div class="card"><h2>📅 All Events</h2><p class="sub">Upcoming events across all branches.</p><div style="overflow:auto"><table><tr><th>Branch</th><th>Date</th><th>Title</th><th>Location</th><th>Status</th><th></th></tr>{% for e in ev %}<tr class="row-item"><td><span class="badge badge-branch">{{ e['branch'] }}</span></td><td>{{ e['date'] }}</td><td><b>{{ e['title'] }}</b><br><span style="color:#888">{{ e['body'][:90] }}</span></td><td>{{ e['location'] }}</td><td>{% if e['is_preview'] %}<span class="badge badge-public">✅ Public</span>{% else %}<span class="badge badge-lock">🔒 Members</span>{% endif %}</td><td><a class="del" href="/admin/delete-event/{{ e['id'] }}">Delete</a></td></tr>{% endfor %}</table></div></div>
+</div>
+
+<!-- MEMBERS -->
+<div id="panel-members" class="panel">
+<div class="card"><h2>👥 Members ({{ members|length }})</h2><div class="search-row"><input id="memberSearch" placeholder="🔍 Search member by name / phone / location..." oninput="filterTable('memberTable',this.value)"></div><div style="overflow:auto"><table id="memberTable"><tr><th>Member</th><th>Phone</th><th>Location</th><th>Branch</th><th>Joined</th></tr>{% for m in members %}<tr><td style="display:flex;gap:10px;align-items:center"><span class="avatar">{{ m['full_name'][:1] if m['full_name'] else '?' }}</span><div><b>{{ m['full_name'] }}</b><br><span style="color:#888;font-size:12px">{{ m['email'] }}</span></div></td><td>{{ m['phone'] }}</td><td>{{ m['location'] }}</td><td><span class="badge badge-branch">{{ m['interest'] }}</span></td><td>{{ m['created_at'] }}</td></tr>{% else %}<tr><td colspan="5"><div class="empty">No members yet. Share /register link.</div></td></tr>{% endfor %}</table></div></div>
+</div>
+
+<!-- DONATIONS -->
+<div id="panel-donations" class="panel">
+<div class="card"><h2>💰 Donations ({{ donations|length }})</h2><div style="overflow:auto"><table><tr><th>Donor</th><th>Project</th><th>Amount</th><th>Date</th></tr>{% for d in donations %}<tr><td><b>{{ d['name'] }}</b></td><td>{{ d['project'] }}</td><td><b style="color:#0E9F6E">K{{ d['amount'] }}</b></td><td>{{ d['created_at'] }}</td></tr>{% else %}<tr><td colspan="4"><div class="empty">No donations yet.</div></td></tr>{% endfor %}</table></div></div>
+</div>
+
+<!-- ORDERS -->
+<div id="panel-orders" class="panel">
+<div class="card"><h2>📚 Book Orders ({{ orders|length }})</h2><div style="overflow:auto"><table><tr><th>Name</th><th>Phone</th><th>Book</th><th>Date</th></tr>{% for o in orders %}<tr><td><b>{{ o['name'] }}</b></td><td>{{ o['phone'] }}</td><td>{{ o['book'] }}</td><td>{{ o['created_at'] }}</td></tr>{% else %}<tr><td colspan="4"><div class="empty">No book orders yet.</div></td></tr>{% endfor %}</table></div></div>
+</div>
+
+</main>
+<script>
+function showTab(name, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  document.querySelectorAll('.side-link').forEach(s=>s.classList.remove('active'));
+  if(el && el.classList.contains('side-link')) el.classList.add('active');
+}
+function filterTable(id, q){
+  q=q.toLowerCase();
+  document.querySelectorAll('#'+id+' tr').forEach((tr,i)=>{ if(i===0) return; tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none'; });
+}
+function filterAll(q){
+  q=q.toLowerCase();
+  document.querySelectorAll('table tr').forEach((tr,i)=>{ if(tr.querySelector('th')) return; tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none'; });
+}
+</script>
+</body></html>
