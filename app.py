@@ -10,11 +10,9 @@ ADMIN_PASS = "Barak2026!"
 
 # ---------- DATABASE PATH - RENDER DISK FIX ----------
 # Render Disk is at /data, local is barak.db
-# If /data exists (Render), use it. If not (your laptop), use local barak.db
 DB = os.environ.get("DB_PATH", "/data/barak.db" if os.path.exists("/data") else "barak.db")
 
 def get_db():
-    # Make sure folder exists (for /data on Render)
     folder = os.path.dirname(DB)
     if folder:
         os.makedirs(folder, exist_ok=True)
@@ -41,7 +39,6 @@ def init_db():
     conn.execute('''CREATE TABLE IF NOT EXISTS events
         (id INTEGER PRIMARY KEY AUTOINCREMENT, branch TEXT, title TEXT, body TEXT, date TEXT, location TEXT, is_preview INTEGER DEFAULT 0)''')
 
-    # Seed announcements once
     if conn.execute("SELECT COUNT(*) FROM announcements").fetchone()[0] == 0:
         seeds = [
             ("Main","Sunday Service — Mass Media","Join us Sunday 09:00 for worship, Word and prayer. All welcome.", "2026-12-06", 0),
@@ -285,6 +282,11 @@ def contact():
     return jsonify({"msg":"Message received! We will reply soon."})
 
 # ---------- ADMIN ----------
+# Fix: /admin/login should also go to /admin (so you never get 404 again)
+@app.route('/admin/login')
+def admin_login_redirect():
+    return redirect('/admin')
+
 @app.route('/admin', methods=['GET','POST'])
 def admin():
     if request.method == 'POST':
